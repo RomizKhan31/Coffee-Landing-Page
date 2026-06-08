@@ -1,27 +1,458 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* =============================================
+   ROOT TOKENS
+   ============================================= */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg:             #050505;
+  --text-primary:   rgba(255, 255, 255, 0.92);
+  --text-secondary: rgba(255, 255, 255, 0.65);
+  --accent:         #C89B63;
+  --accent-matcha:  #6A8F45;
+
+  /* Responsive spacing scale */
+  --space-xs:  clamp(0.75rem, 2vw, 1rem);
+  --space-sm:  clamp(1rem,    2.5vw, 1.5rem);
+  --space-md:  clamp(1.5rem,  4vw,   3rem);
+  --space-lg:  clamp(2rem,    5vw,   4rem);
+  --space-xl:  clamp(3rem,    7vw,   7rem);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* =============================================
+   BASE RESET
+   ============================================= */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, 'SF Pro Display', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* Prevent unwanted zoom on input focus on iOS */
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  overflow-x: hidden;
+  /* Improve momentum scroll on iOS */
+  -webkit-overflow-scrolling: touch;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+/* =============================================
+   iOS SAFE AREA + DVH POLYFILL
+   ============================================= */
+/* dvh polyfill: --dvh is set via JS in the component */
+/* Fallback: 1dvh = 1vh if JS not yet run */
+:root {
+  --dvh: 1vh;
+  /* Safe area insets for notched iPhones */
+  --safe-top:    env(safe-area-inset-top,    0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left:   env(safe-area-inset-left,   0px);
+  --safe-right:  env(safe-area-inset-right,  0px);
+}
+
+/* Expand footer into safe area on notched devices */
+.footer-section {
+  padding-bottom: max(clamp(2rem, 5vw, 3.5rem), var(--safe-bottom));
+  padding-left:   max(clamp(1.25rem, 6vw, 8rem), var(--safe-left));
+  padding-right:  max(clamp(1.25rem, 6vw, 8rem), var(--safe-right));
+}
+
+/* Nav respects notch on landscape */
+.nav {
+  padding-left:  max(clamp(1.25rem, 4vw, 4rem), var(--safe-left));
+  padding-right: max(clamp(1.25rem, 4vw, 4rem), var(--safe-right));
+}
+
+
+::-webkit-scrollbar        { width: 3px; }
+::-webkit-scrollbar-track  { background: rgba(255,255,255,0.04); }
+::-webkit-scrollbar-thumb  {
+  background: rgba(255,255,255,0.20);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.42); }
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.20) rgba(255,255,255,0.04); }
+
+/* =============================================
+   TYPOGRAPHY — fluid scales
+   ============================================= */
+.text-beat-title {
+  /* xs → xl: 1.65rem → 4.5rem */
+  font-size: clamp(1.65rem, 5.5vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.0;
+  color: var(--text-primary);
+}
+
+.text-subtitle {
+  /* xs → xl: 0.85rem → 1.1rem */
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  line-height: 1.75;
+}
+
+.text-label {
+  font-size: clamp(0.62rem, 1.2vw, 0.72rem);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.text-overline {
+  font-size: clamp(0.58rem, 1.1vw, 0.68rem);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+}
+
+/* =============================================
+   LOADING SCREEN
+   ============================================= */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #050505;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1.5rem;
+}
+
+.loading-bar-track {
+  width: min(360px, 78vw);
+  height: 1px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.loading-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #E8C98A);
+  border-radius: 1px;
+  transition: width 0.1s linear;
+}
+
+.loading-spinner {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(200,155,99,0.18);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =============================================
+   FIXED CHROME
+   ============================================= */
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 28%,
+    rgba(5,5,5,0.42) 68%,
+    rgba(5,5,5,0.88) 100%
+  );
+}
+
+.light-bloom {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(
+    ellipse 60% 40% at 50% 52%,
+    rgba(200,155,99,0.04) 0%,
+    transparent 72%
+  );
+}
+
+.progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  z-index: 60;
+  transform-origin: left;
+}
+
+/* =============================================
+   NAV
+   ============================================= */
+.nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 40;
+  padding: clamp(1rem, 3vw, 1.8rem) clamp(1.25rem, 4vw, 4rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.nav-logo {
+  font-size: clamp(0.65rem, 1.5vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.nav-logo span { color: var(--accent); }
+
+/* Hide "Reserve Collection" label on very small screens */
+.nav-tagline {
+  display: block;
+}
+
+@media (max-width: 380px) {
+  .nav-tagline { display: none; }
+}
+
+/* =============================================
+   BEAT PANELS
+   ============================================= */
+.beat-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;           /* anchor text to bottom-third by default */
+  pointer-events: none;
+  /* Generous horizontal padding; vertical padding keeps text off nav + bottom */
+  padding:
+    clamp(5rem, 12vh, 9rem)            /* top  — clears fixed nav */
+    clamp(1.25rem, 6vw, 8rem)          /* right */
+    clamp(5rem, 12vh, 8rem)            /* bottom — clears scroll indicator */
+    clamp(1.25rem, 6vw, 8rem);         /* left */
+  z-index: 20;
+}
+
+/* Alignment variants */
+.beat-panel.left   { align-items: flex-start; text-align: left;   justify-content: center; }
+.beat-panel.right  { align-items: flex-end;   text-align: right;  justify-content: center; }
+.beat-panel.center { align-items: center;     text-align: center; justify-content: flex-end; }
+
+.accent-line {
+  display: block;
+  width: 28px;
+  height: 1px;
+  background: var(--accent);
+  margin-bottom: clamp(0.8rem, 2vw, 1.3rem);
+  flex-shrink: 0;
+}
+
+/* =============================================
+   CTA BUTTON
+   ============================================= */
+.cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: clamp(1.4rem, 3vw, 2.2rem);
+  /* Generous tap target on mobile */
+  padding: clamp(0.75rem, 2vw, 0.9rem) clamp(1.8rem, 5vw, 2.6rem);
+  border: 1px solid rgba(200,155,99,0.4);
+  border-radius: 100px;
+  font-family: inherit;
+  font-size: clamp(0.68rem, 1.5vw, 0.8rem);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  background: rgba(200,155,99,0.08);
+  cursor: pointer;
+  pointer-events: all;
+  min-height: 44px;          /* WCAG touch target */
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background 0.3s, border-color 0.3s, transform 0.2s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cta-btn:hover {
+  background: rgba(200,155,99,0.18);
+  border-color: rgba(200,155,99,0.9);
+  transform: translateY(-2px);
+}
+
+.cta-btn:active { transform: translateY(0); }
+
+.cta-btn .arrow { transition: transform 0.25s; }
+.cta-btn:hover .arrow { transform: translateX(5px); }
+
+/* =============================================
+   SCROLL INDICATOR
+   ============================================= */
+.scroll-indicator {
+  position: absolute;
+  bottom: clamp(1.5rem, 4vh, 2.8rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  pointer-events: none;
+  z-index: 30;
+  white-space: nowrap;
+}
+
+.scroll-label {
+  font-size: clamp(0.55rem, 1.1vw, 0.62rem);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.38);
+}
+
+.scroll-arrow {
+  animation: float-arrow 1.9s ease-in-out infinite;
+}
+
+@keyframes float-arrow {
+  0%, 100% { transform: translateY(0);   opacity: 0.45; }
+  50%       { transform: translateY(8px); opacity: 1; }
+}
+
+/* =============================================
+   FOOTER
+   ============================================= */
+.footer-section {
+  background: var(--bg);
+  padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 6vw, 8rem) clamp(2rem, 5vw, 3.5rem);
+  border-top: 1px solid rgba(255,255,255,0.055);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: clamp(2rem, 5vw, 3rem);
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.footer-bottom {
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding-top: 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* =============================================
+   SELECTION
+   ============================================= */
+::selection {
+  background: rgba(200,155,99,0.22);
+  color: var(--text-primary);
+}
+
+/* =============================================
+   MOBILE — ≤ 640px
+   ============================================= */
+@media (max-width: 640px) {
+  /* Beat panels: all stack to bottom-left on small screens */
+  .beat-panel.right {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  /* Center beat: anchor to bottom on small screens */
+  .beat-panel.center {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  /* Reduce panel bottom padding — scroll indicator is smaller */
+  .beat-panel {
+    padding-bottom: clamp(4.5rem, 10vh, 6rem);
+  }
+
+  /* Footer cols: 2-column on small, then 1-column on xs */
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Brand column goes full-width */
+  .footer-grid > div:first-child {
+    grid-column: 1 / -1;
   }
 }
+
+/* =============================================
+   XS — ≤ 390px
+   ============================================= */
+@media (max-width: 390px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .text-beat-title {
+    font-size: clamp(1.5rem, 8vw, 2.2rem);
+  }
+}
+
+/* =============================================
+   TABLET — 641px–1024px
+   ============================================= */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .beat-panel {
+    padding-left: clamp(2rem, 6vw, 5rem);
+    padding-right: clamp(2rem, 6vw, 5rem);
+  }
+}
+
+/* =============================================
+   LANDSCAPE PHONE — short viewport fix
+   ============================================= */
+@media (max-height: 500px) and (orientation: landscape) {
+  .beat-panel {
+    justify-content: center;
+    padding-top: 4rem;
+    padding-bottom: 3rem;
+  }
+
+  /* Compress typography in landscape */
+  .text-beat-title  { font-size: clamp(1.1rem, 4vh, 2rem); }
+  .text-subtitle    { font-size: clamp(0.75rem, 1.6vh, 0.95rem); }
+
+  /* Hide overline to save space */
+  .text-overline.beat-overline { display: none; }
+
+  .scroll-indicator { bottom: 0.75rem; }
+}
+
+/* =============================================
+   RETINA / HIGH-DPR — already handled via
+   canvas devicePixelRatio — no extra CSS needed
+   ============================================= */

@@ -1,0 +1,30 @@
+[build]
+  command   = "npm run build"
+  publish   = "out"
+
+[build.environment]
+  NODE_VERSION = "18"
+
+# SPA fallback — serves index.html for any unmatched path
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# Immutable cache for image sequence frames
+[[headers]]
+  for = "/sequence/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Cache JS/CSS chunks aggressively
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# HTML — no cache (always fresh)
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
